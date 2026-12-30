@@ -21,8 +21,10 @@ Current implemented features:
 
 ## Installation
 
+The package is not published on PyPI. Install it from GitHub (Python 3.11 or newer):
+
 ```bash
-pip install kafka-viz
+pip install git+https://github.com/emilholmegaard/sokrates-kafka-viz.git
 ```
 
 ## Usage
@@ -102,7 +104,9 @@ The tool supports multiple visualization types:
 
 ## Configuration
 
-For custom analysis configuration, create a `kafka_viz_config.yaml` in your project root:
+> **Planned:** the tool does not read this file yet. Use the command line options above.
+
+The intended format for custom analysis configuration is a `kafka_viz_config.yaml` in your project root:
 
 ```yaml
 analyzers:

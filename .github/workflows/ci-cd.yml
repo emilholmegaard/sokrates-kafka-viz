@@ -6,42 +6,29 @@ on:
   pull_request:
     branches: [ main ]
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: [3.8, 3.9, "3.10"]
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
     
-    services:
-      zookeeper:
-        image: wurstmeister/zookeeper
-        ports:
-          - 2181:2181
-
-      kafka:
-        image: wurstmeister/kafka:2.13-2.6.0
-        ports:
-          - 9092:9092
-        env:
-          KAFKA_ADVERTISED_HOST_NAME: localhost
-          KAFKA_ZOOKEEPER_CONNECT: localhost:2181
-          KAFKA_CREATE_TOPICS: "test:1:1"
-          KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
-        
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
     
     - name: Set up Python
-      uses: actions/setup-python@v4
+      uses: actions/setup-python@v7
       with:
         python-version: ${{ matrix.python-version }}
         
     - name: Cache pip packages
-      uses: actions/cache@v3
+      uses: actions/cache@v6
       with:
         path: ~/.cache/pip
-        key: ${{ runner.os }}-pip-${{ hashFiles('**/requirements*.txt') }}
+        key: ${{ runner.os }}-pip-${{ hashFiles('pyproject.toml') }}
         restore-keys: |
           ${{ runner.os }}-pip-
         
@@ -55,9 +42,9 @@ jobs:
         python -m pytest tests/ --cov=kafka_viz --cov-report=xml --cov-report=term-missing
         
     - name: Upload coverage to Codecov
-      uses: codecov/codecov-action@v4
+      uses: codecov/codecov-action@v7
       with:
-        file: ./coverage.xml
+        files: ./coverage.xml
         
     - name: Type checking
       run: |
@@ -73,12 +60,12 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
     
     - name: Set up Python
-      uses: actions/setup-python@v4
+      uses: actions/setup-python@v7
       with:
-        python-version: "3.10"
+        python-version: "3.13"
         
     - name: Install build dependencies
       run: |
@@ -88,9 +75,19 @@ jobs:
     - name: Build package
       run: |
         python -m build
+
+    - name: Check that the built package installs and runs
+      run: |
+        python -m venv /tmp/clean
+        /tmp/clean/bin/pip install dist/*.whl
+        cd /tmp
+        clean/bin/kafka-viz analyze "$GITHUB_WORKSPACE/tests/data" --output analysis.json
+        for type in react mermaid simple; do
+          clean/bin/kafka-viz visualize analysis.json --type "$type" --output "viz-$type"
+        done
         
     - name: Upload artifact
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: dist
         path: dist/
